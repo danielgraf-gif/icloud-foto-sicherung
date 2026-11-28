@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Simuliert icloudpd 1.34 (Ausgabeformat aus dem Originalquellcode)."""
+import os, sys, time
+from datetime import datetime
+
+def log(level, msg):
+    print(f"{datetime.now():%Y-%m-%d %H:%M:%S} {level:<8} {msg}", flush=True)
+
+a = sys.argv[1:]
+if "--version" in a:
+    print("version:1.34.0, commit sha:47039b6, commit timestamp:Fri Nov 20 20:17:40 2026 CET"); sys.exit(0)
+def opt(name):
+    return a[a.index(name) + 1] if name in a else None
+user, directory, cookies = opt("--username"), opt("--directory"), opt("--cookie-directory")
+with open(os.path.join(cookies, "argv.txt"), "w") as fh:
+    fh.write(" ".join(a))
+mode = os.environ.get("FAKE_MODE", "")
+session = os.path.join(cookies, "session_ok")
+log("INFO", f"Processing user: {user}")
+if mode == "wrongpw":
+    log("ERROR", 'Invalid email/password combination. Apple says: "Check the account information you entered and try again." (-20101)')
+    sys.exit(1)
+if not os.path.exists(session):
+    log("INFO", "Two-factor authentication is required (2fa)")
+    print("  a: (•••) •••-••12")
+    code = input("Please enter two-factor authentication code or device index (a) to send SMS with a code: ").strip().lower()
+    if code == "a":
+        code = input("Please enter two-factor authentication code that you received over SMS: ").strip()
+    if code != "123456":
+        log("INFO", "Failed to verify two-factor authentication code"); sys.exit(1)
+    open(session, "w").close()
+    log("INFO", "Great, you're all set up. The script can now be run without user interaction until 2FA expires.")
+if "--auth-only" in a:
+    log("INFO", "Authentication completed successfully"); sys.exit(0)
+log("INFO", "Downloading photos and videos ...")
+n = int(os.environ.get("FAKE_NEW", "4"))
+os.makedirs(os.path.join(directory, "2026", "11"), exist_ok=True)
+for i in range(n):
+    p = os.path.join(directory, "2026", "11", f"IMG_{1000 + len(os.listdir(os.path.join(directory, '2026', '11')))}.HEIC")
+    open(p, "wb").write(b"x")
+    log("INFO", f"Downloaded {p}")
+    time.sleep(0.2)
+if mode == "neterror":
+    log("ERROR", "Could not connect to iCloud: Connection reset"); sys.exit(1)
+log("INFO", "All photos and videos have been downloaded")
